@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Widget del chatbot</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; }
+    .boton-flotante {
+      position: fixed; bottom: 24px; right: 24px; width: 60px; height: 60px;
+      border-radius: 50%; background: #6c4cf1; color: #fff; border: none;
+      font-size: 26px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25);
+    }
+    .caja {
+      position: fixed; bottom: 100px; right: 24px; width: 340px; max-height: 480px;
+      background: #fff; border: 1px solid #ddd; border-radius: 14px;
+      display: none; flex-direction: column; overflow: hidden;
+      box-shadow: 0 8px 30px rgba(0,0,0,.18); font-size: 14px;
+    }
+    .cab { background: #6c4cf1; color: #fff; padding: 12px 14px; font-weight: 600; }
+    .historial { flex: 1; overflow-y: auto; padding: 12px; }
+    .m { margin: 6px 0; padding: 8px 10px; border-radius: 10px; max-width: 80%; white-space: pre-wrap; }
+    .m.usuario { background: #ece9ff; margin-left: auto; }
+    .m.bot { background: #f1f1f4; }
+    .entrada { display: flex; border-top: 1px solid #eee; }
+    .entrada input { flex: 1; border: none; padding: 12px; font-size: 14px; outline: none; }
+    .entrada button { border: none; background: #6c4cf1; color: #fff; padding: 0 16px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <button class="boton-flotante" onclick="abrir()">💬</button>
+
+  <div class="caja" id="caja">
+    <div class="cab">Asistente virtual</div>
+    <div class="historial" id="historial"></div>
+    <div class="entrada">
+      <input id="texto" placeholder="Escribe aquí…" onkeydown="if(event.key==='Enter') enviar()">
+      <button onclick="enviar()">Enviar</button>
+    </div>
+  </div>
+
+  <script>
+    // En producción, sirve estos archivos desde tu propio backend y usa HTTPS.
+    //
+    // TENANT identifica el sitio en app/tenants.py. Cada web pega su widget
+    // con el nombre de su propio sitio:
+    //   - "modaviva"        -> tienda de ropa (ejemplo)
+    //   - "jorgetupayachi"  -> nutrición (jorgetupayachi.com)
+    const TENANT = "jorgetupayachi";
+    const API = "http://127.0.0.1:8000";
+    const SECRET = "cambia-esto-en-produccion";
+    const usuario = "visitante-" + Math.random().toString(36).slice(2, 9);
+
+    function abrir() {
+      const c = document.getElementById("caja");
+      c.style.display = c.style.display === "flex" ? "none" : "flex";
+    }
+    function burbuja(texto, quien) {
+      const d = document.createElement("div");
+      d.className = "m " + quien;
+      d.textContent = texto;
+      document.getElementById("historial").appendChild(d);
+      document.getElementById("historial").scrollTop = 1e9;
+    }
+    async function enviar() {
+      const input = document.getElementById("texto");
+      const texto = input.value.trim();
+      if (!texto) return;
+      input.value = "";
+      burbuja(texto, "usuario");
+      try {
+        const f = new URLSearchParams();
+        f.append("secret", SECRET);
+        f.append("tenant", TENANT);
+        f.append("user_key", usuario);
+        f.append("text", texto);
+        const r = await fetch(API + "/web/message", { method: "POST", body: f });
+        const datos = await r.json();
+        burbuja(datos.reply || "No he podido responder, inténtalo de nuevo.", "bot");
+      } catch (e) {
+        burbuja("El servidor no está disponible.", "bot");
+      }
+    }
+  </script>
+</body>
+</html>

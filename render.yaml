@@ -1,0 +1,39 @@
+# Despliegue en Render (plan gratuito) — opción B si el cPanel no habilita Python.
+# Sube este proyecto a un repo de GitHub (sin venv/, .env ni data/) y genera
+# este Web Service en https://dashboard.render.com/new/web.
+#
+# IMPORTANTE: en Render define la variable WEBHOOK_SECRET (el valor te lo
+# genero al desplegar; cámbialo siempre desde el dashboard, no lo pongas aquí).
+services:
+  - type: web
+    name: chatbot-natural
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      # Sitio por defecto del bot (debe existir en app/tenants.py)
+      - key: DEFAULT_TENANT
+        value: jorgetupayachi
+      # Dominios con el widget que pueden llamar a la API desde el navegador
+      - key: CORS_ORIGINS
+        value: https://jorgetupayachi.com,https://www.jorgetupayachi.com
+      # Clave secreta: pídelo aquí, se define en el dashboard (sync:false
+      # hace que Render te lo pida al crear el servicio)
+      - key: WEBHOOK_SECRET
+        sync: false
+      # Modo generativo opcional (LLM): deja vacío para usar solo reglas
+      - key: LLM_API_BASE
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        value: gpt-4o-mini
+
+    # (Opcional) Persistir la base de datos SQLite entre reinicios.
+    # NOTA: el plan gratuito no incluye disco; si quieres que la
+    # conversación no se borre al reiniciar, añade un disco de pago:
+    # disk:
+    #   name: datos
+    #   mountPath: /opt/render/project/src/data

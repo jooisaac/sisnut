@@ -1,0 +1,16 @@
+# Entornos virtuales
+venv/
+.venv/
+
+# Datos locales y configuración
+.env
+data/
+*.log
+
+# Caché de Python
+__pycache__/
+*.py[cod]
+
+# IDEs
+.idea/
+.vscode/
